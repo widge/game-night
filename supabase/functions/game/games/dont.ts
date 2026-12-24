@@ -1,5 +1,13 @@
 import type { Game, Room, Rules } from '../types.ts';
-import { award, draw, endTurn, finish, ready, startClock } from '../shared.ts';
+import {
+  award,
+  draw,
+  endTurn,
+  finish,
+  nameOf,
+  ready,
+  startClock
+} from '../shared.ts';
 
 export type Team = 'A' | 'B';
 
@@ -19,6 +27,7 @@ const teamOf = (game: Game, pid: string | null): Team | null => {
 
 const settle = (room: Room, game: Game, got: boolean, why = '') => {
   if (game.card) game.log.push({ title: game.card.word, answer: why, got });
+  game.who = null;
   if (!draw(room, game)) endTurn(game);
 };
 
@@ -62,10 +71,11 @@ export const dont: Rules = {
     } else if (type === 'pass' && describing) {
       settle(room, game, false, 'Passed');
     } else if (type === 'busted' && opponent) {
-      settle(room, game, false, 'Said a banned word');
+      settle(room, game, false, `Banned word, called by ${nameOf(room, pid)}`);
+      game.who = pid;
     }
   },
-  view(_room, game, pid, open) {
+  view(room, game, pid, open) {
     const team = teamUp(game);
     const mine = teamOf(game, pid);
     const describing = pid !== null && pid === describer(game);
@@ -77,6 +87,9 @@ export const dont: Rules = {
       team,
       describer: describer(game),
       myTeam: mine,
+      // Who called the last card, shown until the next one is settled.
+      calledBy:
+        game.phase === 'play' && game.who ? nameOf(room, game.who) : null,
       describing,
       opponent,
       word: seesCard ? game.card?.word : null,

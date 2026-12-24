@@ -100,6 +100,12 @@ function Summary(props: PlayProps) {
 
 function Over(props: PlayProps) {
   const { view, game, act } = props;
+  // Keep the same teams for a rematch, unless someone has joined or left since.
+  const last = game.play.teams as { A: string[]; B: string[] } | undefined;
+  const onTeams = last ? [...last.A, ...last.B] : [];
+  const same =
+    onTeams.length === view.players.length &&
+    view.players.every((p) => onTeams.includes(p.id));
   return (
     <div className="stage">
       <span className="crown huge" />
@@ -121,7 +127,8 @@ function Over(props: PlayProps) {
               act('start', {
                 kind: game.kind,
                 goal: game.goal,
-                seconds: game.seconds
+                seconds: game.seconds,
+                teams: same ? last : undefined
               })
             }
           >

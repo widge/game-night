@@ -15,6 +15,8 @@ export interface Saved {
   version: number;
   hostUser: string;
   hostSeen: number;
+  /** When each player's phone last asked for the game, by player id. */
+  seen: Record<string, number>;
 }
 
 export interface Store {
@@ -23,13 +25,17 @@ export interface Store {
   create: (room: Room, hostUser: string) => Promise<boolean>;
   /** False when someone else saved first. */
   save: (room: Room, version: number) => Promise<boolean>;
-  seen: (code: string) => Promise<void>;
+  markSeen: (
+    code: string,
+    seen: Record<string, number>,
+    host: boolean
+  ) => Promise<void>;
   removeAll: (hostUser: string) => Promise<void>;
   cards: (kind: GameKind) => Promise<Card[]>;
 }
 
-const HOST_GONE_MS = 20_000;
-const HOST_SEEN_EVERY_MS = 5_000;
+const GONE_MS = 20_000;
+const SEEN_EVERY_MS = 6_000;
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
@@ -70,6 +76,12 @@ async function change<T>(
   }
   throw new GameError('Too many taps at once, try again');
 }
+
+/** Anyone we've heard from before, but not lately. */
+const awayFrom = ({ room, seen }: Saved, now: number) =>
+  room.players
+    .map((p) => p.id)
+    .filter((id) => seen[id] && now - seen[id] > GONE_MS);
 
 const whoIs = (room: Room, token: unknown) => {
   if (typeof token !== 'string' || !token) return null;
@@ -131,11 +143,12 @@ export async function handle(
     const pid = whoIs(saved.room, body.token);
     const isHost = pid === saved.room.hostId;
     const hostAway = ctx.now - saved.hostSeen;
-    if (isHost && hostAway > HOST_SEEN_EVERY_MS)
-      await store.seen(saved.room.code);
+    if (pid && ctx.now - (saved.seen[pid] ?? 0) > SEEN_EVERY_MS) {
+      saved.seen = { ...saved.seen, [pid]: ctx.now };
+      await store.markSeen(saved.room.code, saved.seen, isHost);
+    }
 
-    const autoPause =
-      !isHost && hostAway > HOST_GONE_MS && needsHost(saved.room);
+    const autoPause = !isHost && hostAway > GONE_MS && needsHost(saved.room);
     const autoResume = isHost && saved.room.paused?.auto;
     const due =
       !saved.room.paused &&
@@ -150,7 +163,12 @@ export async function handle(
         else tick(room, ctx);
       }));
     }
-    return view(saved.room, whoIs(saved.room, body.token), Date.now());
+    return view(
+      saved.room,
+      whoIs(saved.room, body.token),
+      Date.now(),
+      awayFrom(saved, Date.now())
+    );
   }
 
   if (op === 'act') {
@@ -167,7 +185,12 @@ export async function handle(
       tick(room, ctx);
       apply(room, pid, type, payload, deck, ctx);
     });
-    return view(saved.room, whoIs(saved.room, body.token), Date.now());
+    return view(
+      saved.room,
+      whoIs(saved.room, body.token),
+      Date.now(),
+      awayFrom(saved, Date.now())
+    );
   }
 
   throw new GameError('Unknown request');

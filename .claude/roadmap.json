@@ -5,6 +5,9 @@
     { "name": "Rules for all five games", "status": "completed" },
     { "name": "Lobby, host controls and game screens", "status": "completed" },
     { "name": "Live on Supabase", "status": "completed" },
-    { "name": "Live on Netlify and tested on real phones", "status": "in_progress" }
+    {
+      "name": "Live on Netlify and tested on real phones",
+      "status": "in_progress"
+    }
   ]
 }

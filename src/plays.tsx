@@ -172,13 +172,15 @@ export function EmojiPlay(props: PlayProps) {
 export function DontPlay(props: PlayProps) {
   const { game, view } = props;
   const tap = useTap(props);
-  const { word, banned, describing, opponent, myTeam } = game.play as {
-    word: string | null;
-    banned: string[] | null;
-    describing: boolean;
-    opponent: boolean;
-    myTeam: string | null;
-  };
+  const { word, banned, describing, opponent, myTeam, calledBy } =
+    game.play as {
+      word: string | null;
+      banned: string[] | null;
+      describing: boolean;
+      opponent: boolean;
+      myTeam: string | null;
+      calledBy: string | null;
+    };
   let message = `${game.turnName} is describing for ${game.team}`;
   if (!word && describing)
     message = 'The other team has your card. Get them to show you!';
@@ -187,6 +189,11 @@ export function DontPlay(props: PlayProps) {
 
   return (
     <div className="stage">
+      {calledBy && (
+        <p className="called" role="status">
+          {calledBy} called a banned word. No point for that card.
+        </p>
+      )}
       {word ? (
         <div className="card">
           <h2>{word}</h2>
@@ -219,7 +226,7 @@ export function DontPlay(props: PlayProps) {
         )}
         {opponent && (
           <button type="button" className="big" onClick={tap('busted')}>
-            They said it!
+            Banned word said!
           </button>
         )}
       </div>

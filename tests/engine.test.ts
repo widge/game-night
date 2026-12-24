@@ -240,6 +240,36 @@ describe("Don't Say It", () => {
   });
 });
 
+describe('Picking teams', () => {
+  const teams = { A: ['p0', 'p3'], B: ['p1', 'p2'] };
+
+  it('uses the teams the host picked', () => {
+    expect(setup('dont', 4, false, { teams }).room.game!.teams).toEqual(teams);
+  });
+
+  it('refuses lopsided, missing or invented players', () => {
+    [
+      { A: ['p0'], B: ['p1', 'p2', 'p3'] },
+      { A: ['p0', 'p3'], B: ['p1'] },
+      { A: ['p0', 'p3'], B: ['p1', 'nobody'] },
+      { A: ['p0', 'p0'], B: ['p1', 'p2'] },
+      { A: 'p0' }
+    ].forEach((bad) =>
+      expect(() => setup('dont', 4, false, { teams: bad })).toThrow()
+    );
+  });
+
+  it('tells everyone who called a banned word, until the next card is settled', () => {
+    const { act, see, room } = setup('dont', 4, false, { teams });
+    act('p0', 'begin');
+    act('p1', 'busted');
+    ids(room).forEach((id) => expect(see(id).play.calledBy).toBe('P1'));
+    act('p0', 'got');
+    expect(see('p0').play.calledBy).toBeNull();
+    expect(room.game!.scores).toEqual({ A: 1, B: 0 });
+  });
+});
+
 describe('Draw and guess', () => {
   it('gives a mirrored host artist a helper who cannot guess', () => {
     const { act, see, room } = setup('draw', 4, true);
@@ -440,5 +470,40 @@ describe('Requests', () => {
     expect((await watch(s)).paused).toBeNull();
     expect((await watch(away)).paused).toBe('auto');
     expect((await watch(s, session.token)).paused).toBeNull();
+  });
+
+  it('marks a player as away once their phone goes quiet, and back when it returns', async () => {
+    const s = store();
+    const { session } = (await handle(s, 'u', {
+      op: 'create',
+      name: 'Host'
+    })) as {
+      session: { code: string; token: string };
+    };
+    const ann = (await handle(s, null, {
+      op: 'join',
+      code: session.code,
+      name: 'Ann'
+    })) as typeof session & {
+      session: { token: string };
+    };
+    const look = async (token: string) =>
+      (
+        (await handle(s, null, { op: 'view', code: session.code, token })) as {
+          players: { name: string; away: boolean }[];
+        }
+      ).players
+        .filter((p) => p.away)
+        .map((p) => p.name);
+    await look(ann.session.token);
+    expect(await look(session.token)).toEqual([]);
+    const saved = (await s.get(session.code))!;
+    const old = Object.fromEntries(
+      Object.keys(saved.seen).map((id) => [id, Date.now() - 60_000])
+    );
+    await s.markSeen(session.code, old, false);
+    expect(await look(session.token)).toEqual(['Ann']);
+    await look(ann.session.token);
+    expect(await look(session.token)).toEqual([]);
   });
 });

@@ -42,7 +42,7 @@ export interface Game {
   /** Hint or answer has been shown to everyone. */
   hint: boolean;
   shown: boolean;
-  /** Emoji: who buzzed. Bomb: who it blew up on. Draw: who holds the secret word. */
+  /** Emoji: who buzzed. Bomb: who it blew up on. Draw: who holds the word. Don't: who called a banned word. */
   who: string | null;
   /** Points a correct answer is worth, fixed at the moment of the buzz. */
   worth: number;

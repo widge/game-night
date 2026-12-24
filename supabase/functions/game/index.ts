@@ -24,16 +24,18 @@ interface Row {
   version: number;
   host_user: string;
   host_seen: string;
+  players_seen: Record<string, number>;
 }
 
-const COLUMNS = 'state, version, host_user, host_seen';
+const COLUMNS = 'state, version, host_user, host_seen, players_seen';
 
 const toSaved = (row: Row | null): Saved | null =>
   row && {
     room: row.state,
     version: row.version,
     hostUser: row.host_user,
-    hostSeen: Date.parse(row.host_seen)
+    hostSeen: Date.parse(row.host_seen),
+    seen: row.players_seen
   };
 
 // A failed query must never look like "no such game".
@@ -85,13 +87,13 @@ const store: Store = {
     );
     return !!rows?.length;
   },
-  seen: async (code) => {
-    check(
-      await db
-        .from('rooms')
-        .update({ host_seen: new Date().toISOString() })
-        .eq('code', code)
-    );
+  // shortcut: two phones checking in at once can lose one entry, which its next check-in puts back.
+  markSeen: async (code, seen, host) => {
+    const change = {
+      players_seen: seen,
+      ...(host && { host_seen: new Date().toISOString() })
+    };
+    check(await db.from('rooms').update(change).eq('code', code));
   },
   removeAll: async (user) => {
     check(await db.from('rooms').delete().eq('host_user', user));

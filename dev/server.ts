@@ -21,7 +21,8 @@ export function memoryStore(
         room: structuredClone(room),
         version: 1,
         hostUser,
-        hostSeen: Date.now()
+        hostSeen: Date.now(),
+        seen: {}
       });
       return true;
     },
@@ -35,9 +36,14 @@ export function memoryStore(
       });
       return true;
     },
-    seen: async (code) => {
+    markSeen: async (code, seen, host) => {
       const saved = rooms.get(code);
-      if (saved) saved.hostSeen = Date.now();
+      if (saved)
+        rooms.set(code, {
+          ...saved,
+          seen,
+          hostSeen: host ? Date.now() : saved.hostSeen
+        });
     },
     removeAll: async (user) => {
       [...rooms].forEach(

@@ -134,6 +134,27 @@ const clamp = (value: unknown, fallback: number, min: number, max: number) => {
     : fallback;
 };
 
+/** The host's teams if they chose any, otherwise an even random split. */
+function pickTeams(room: Room, chosen: unknown, shuffled: string[]) {
+  if (!chosen) {
+    const half = Math.ceil(shuffled.length / 2);
+    return { A: shuffled.slice(0, half), B: shuffled.slice(half) };
+  }
+  const { A, B } = chosen as Record<'A' | 'B', unknown>;
+  const teams = {
+    A: Array.isArray(A) ? A.map(String) : [],
+    B: Array.isArray(B) ? B.map(String) : []
+  };
+  const picked = [...teams.A, ...teams.B];
+  const everyone = room.players.every((p) => picked.includes(p.id));
+  if (!everyone || picked.length !== room.players.length) {
+    throw new GameError('The players have changed, so check the teams again');
+  }
+  if (teams.A.length < 2 || teams.B.length < 2)
+    throw new GameError('Each team needs two people');
+  return teams;
+}
+
 function start(room: Room, payload: Payload, deck: Card[], ctx: Ctx) {
   const { kind } = payload;
   if (!isGameKind(kind)) throw new GameError('Unknown game');
@@ -157,9 +178,7 @@ function start(room: Room, payload: Payload, deck: Card[], ctx: Ctx) {
     room.players.map((p) => p.id),
     ctx.rand
   );
-  const half = Math.ceil(order.length / 2);
-  const teams =
-    kind === 'dont' ? { A: order.slice(0, half), B: order.slice(half) } : null;
+  const teams = kind === 'dont' ? pickTeams(room, payload.teams, order) : null;
   const scorers = teams ? ['A', 'B'] : order;
   const game: Game = {
     kind,
@@ -373,7 +392,12 @@ function viewGame(
   };
 }
 
-export function view(room: Room, pid: string | null, now: number) {
+export function view(
+  room: Room,
+  pid: string | null,
+  now: number,
+  away: string[] = []
+) {
   const at = room.paused?.at ?? now;
   const open = pid === null || (room.onTv && pid === room.hostId);
   return {
@@ -388,7 +412,8 @@ export function view(room: Room, pid: string | null, now: number) {
       id,
       name,
       wins,
-      host: id === room.hostId
+      host: id === room.hostId,
+      away: away.includes(id)
     })),
     undo: pid === room.hostId ? (room.last?.label ?? null) : null,
     game: room.game && viewGame(room, room.game, pid, open, at)

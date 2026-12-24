@@ -245,13 +245,13 @@ input:not([type='checkbox']) {
   justify-content: center;
   gap: 0.5rem;
 }
-.players li {
+.player {
   padding: 0.4em 0.9em;
   border-radius: 999px;
   background: rgb(255 255 255 / 0.16);
   font-weight: 700;
 }
-.players li.me {
+.player.me {
   background: #fff;
   color: var(--ink);
 }
@@ -589,9 +589,10 @@ input:not([type='checkbox']) {
   box-shadow: 0 0 0 4px var(--ink);
 }
 
+/* Bottom left, because Netlify puts its badge bottom right. */
 .host-button {
   position: fixed;
-  right: max(0.8rem, env(safe-area-inset-right));
+  left: max(0.8rem, env(safe-area-inset-left));
   bottom: max(0.8rem, env(safe-area-inset-bottom));
   z-index: 3;
   background: #fff;
@@ -774,5 +775,68 @@ input:not([type='checkbox']) {
   }
   .card li {
     padding: 0.2em;
+  }
+}
+
+.player {
+  display: inline-block;
+}
+button.player:not(.me) {
+  color: #fff;
+}
+.player.away {
+  opacity: 0.6;
+}
+.team-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+  align-items: start;
+}
+.team-picker section {
+  display: grid;
+  gap: 0.4rem;
+}
+.team-picker p {
+  align-self: center;
+}
+.called {
+  font-weight: 800;
+  padding: 0.4em 0.9em;
+  border-radius: 14px;
+  background: #b30f26;
+  color: #fff;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  /* Leaves room for the Host button under the join code. */
+  .room > main.lobby {
+    padding-bottom: 4rem;
+  }
+  .lobby .join-code svg {
+    width: 38vh;
+  }
+}
+.players {
+  align-items: center;
+}
+.player {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+}
+.join-code strong {
+  display: block;
+  margin: 0;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .room > main.lobby {
+    align-content: start;
+    align-items: start;
+  }
+  .lobby-join {
+    gap: 0.5rem;
+  }
+  .join-code p {
+    font-size: 0.85rem;
   }
 }

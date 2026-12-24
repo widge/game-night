@@ -98,9 +98,9 @@ export default function HostMenu({ view, act, token, onClose }: Props) {
 
       <section>
         <h3>Players</h3>
-        {view.players.map(({ id, name, host }) => (
+        {view.players.map(({ id, name, host, away }) => (
           <div className="stepper" key={id}>
-            <span>{name}</span>
+            <span>{away ? `${name} (away)` : name}</span>
             {!host && (
               <button
                 type="button"
