@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import type { PointerEvent } from 'react';
 import type { View } from '../supabase/functions/game/engine.ts';
 import {
   maxTeams,
@@ -45,19 +47,58 @@ interface Props {
   onChange: (teams: Team[]) => void;
 }
 
+interface Drag {
+  id: string;
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  /** Index of the team under the finger, or null when it's over none of them. */
+  over: number | null;
+}
+
+const teamAt = (x: number, y: number) => {
+  const zone = document
+    .elementFromPoint(x, y)
+    ?.closest<HTMLElement>('[data-team]');
+  return zone ? Number(zone.dataset.team) : null;
+};
+
 export default function TeamPicker({ players, teams, onChange }: Props) {
+  const [drag, setDrag] = useState<Drag | null>(null);
   const counts = Array.from(
     { length: maxTeams(players.length) - 1 },
     (_, i) => i + 2
   );
-  const move = (id: string, from: number) => {
-    const to = (from + 1) % teams.length;
+
+  const move = (id: string, to: number) => {
+    if (teams[to].ids.includes(id)) return;
     onChange(
       teams.map(({ name, ids }, i) => {
         const others = ids.filter((other) => other !== id);
         return { name, ids: i === to ? [...others, id] : others };
       })
     );
+  };
+
+  const pickUp = (event: PointerEvent<HTMLButtonElement>, id: string) => {
+    if (drag || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const { clientX: x, clientY: y } = event;
+    setDrag({ id, startX: x, startY: y, x, y, over: teamAt(x, y) });
+  };
+
+  const follow = (event: PointerEvent, id: string) => {
+    if (drag?.id !== id) return;
+    const { clientX: x, clientY: y } = event;
+    setDrag({ ...drag, x, y, over: teamAt(x, y) });
+  };
+
+  const drop = (event: PointerEvent, id: string) => {
+    if (drag?.id !== id) return;
+    const to = teamAt(event.clientX, event.clientY);
+    if (to !== null) move(id, to);
+    setDrag(null);
   };
 
   return (
@@ -77,28 +118,48 @@ export default function TeamPicker({ players, teams, onChange }: Props) {
           ))}
         </div>
       )}
-      {teams.map(({ name: team, ids }, index) => (
-        <section key={team}>
-          <h3>Team {team}</h3>
-          {ids.map((id) => {
-            const name = players.find((p) => p.id === id)?.name;
-            return (
-              <button
-                type="button"
-                className="light"
-                key={id}
-                aria-label={`Move ${name} to Team ${teams[(index + 1) % teams.length].name}`}
-                onClick={() => move(id, index)}
-              >
-                {name}
-              </button>
-            );
-          })}
-        </section>
-      ))}
+      <div className="team-zones">
+        {teams.map(({ name: team, ids }, index) => (
+          <section
+            key={team}
+            data-team={index}
+            className={drag?.over === index ? 'over' : ''}
+          >
+            <h3>Team {team}</h3>
+            {ids.map((id) => {
+              const name = players.find((p) => p.id === id)?.name;
+              const held = drag?.id === id ? drag : null;
+              const next = (index + 1) % teams.length;
+              return (
+                <button
+                  type="button"
+                  className={`light drag ${held ? 'held' : ''}`}
+                  key={id}
+                  aria-label={`${name}, move to Team ${teams[next].name}`}
+                  style={
+                    held
+                      ? {
+                          translate: `${held.x - held.startX}px ${held.y - held.startY}px`
+                        }
+                      : undefined
+                  }
+                  onPointerDown={(event) => pickUp(event, id)}
+                  onPointerMove={(event) => follow(event, id)}
+                  onPointerUp={(event) => drop(event, id)}
+                  onPointerCancel={() => setDrag(null)}
+                  // Enter or Space, for anyone who can't drag. A finger or mouse click has a detail of 1.
+                  onClick={(event) => event.detail === 0 && move(id, next)}
+                >
+                  {name}
+                </button>
+              );
+            })}
+          </section>
+        ))}
+      </div>
       <p>
         {teamsReady(teams)
-          ? 'Tap a name to move them to the next team.'
+          ? 'Drag a name onto another team to move them.'
           : 'Each team needs at least two people.'}
       </p>
       <button

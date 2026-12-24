@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { GameKind } from '../supabase/functions/game/types.ts';
 import { GAMES, KINDS } from './games';
 import JoinCode from './JoinCode';
@@ -53,8 +53,16 @@ function Setup({
   const [picks, setPicks] = useState(() => randomTeams(view.players, 2));
   const teams = kind === 'dont' ? syncTeams(view.players, picks) : undefined;
   const lopsided = !!teams && !teamsReady(teams);
+  const card = useRef<HTMLElement>(null);
+
+  // The QR code fills most of an upright phone, which would leave the settings out of sight.
+  // Braces matter: newer browsers return a promise here, which React would try to call on cleanup.
+  useEffect(() => {
+    card.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
+
   return (
-    <section className={`setup game-${kind}`}>
+    <section ref={card} className={`setup game-${kind}`}>
       <h2>{info.name}</h2>
       <p>{info.blurb}</p>
       {teams && (

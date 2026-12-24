@@ -789,16 +789,44 @@ button.player:not(.me) {
 }
 .team-picker {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 0.8rem;
-  align-items: start;
+  justify-items: center;
 }
-.team-picker section {
+.team-zones {
   display: grid;
-  gap: 0.4rem;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  width: 100%;
 }
-.team-picker p {
-  align-self: center;
+.team-zones section {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  min-height: 9rem;
+  padding: 0.6rem;
+  border: 3px dashed transparent;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.35);
+}
+.team-zones section.over {
+  border-color: var(--ink);
+  background: rgb(255 255 255 / 0.65);
+}
+.drag {
+  padding-inline: 0.4em;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.drag.held {
+  position: relative;
+  z-index: 5;
+  pointer-events: none;
+  cursor: grabbing;
+  rotate: -3deg;
+  box-shadow: 0 8px 20px rgb(29 18 48 / 0.35);
 }
 .called {
   font-weight: 800;
@@ -842,11 +870,23 @@ button.player:not(.me) {
 }
 
 .team-counts {
-  grid-column: 1 / -1;
   display: flex;
   gap: 0.4rem;
+  width: 100%;
 }
 .team-counts button {
   flex: 1;
   padding-inline: 0.4em;
+}
+
+/* Side by side when the phone is on its side, so every team is in reach of a drag. */
+@media (orientation: landscape) {
+  .setup:has(.team-picker) {
+    max-width: none;
+  }
+  .team-zones {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
 }
