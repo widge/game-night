@@ -1,0 +1,6 @@
+project_id = "tydfwtebuhehgvdyksvw"
+
+[functions.game]
+# Players have no accounts, so the function does its own checks: a verified host
+# sign-in to start a session, and a secret per-player token for everything else.
+verify_jwt = false
