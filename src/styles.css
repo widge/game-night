@@ -897,13 +897,6 @@ button.player:not(.me) {
 .choices span {
   font-weight: 700;
 }
-.lobby .choices {
-  max-width: 26rem;
-}
-.lobby-main > .choices .chosen {
-  background: #ffd23f;
-  color: var(--ink);
-}
 .lobby:not(.with-code) {
   grid-template-columns: minmax(0, 1fr);
 }

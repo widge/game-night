@@ -4,7 +4,6 @@ import { GAMES, KINDS } from './games';
 import JoinCode from './JoinCode';
 import Players from './Players';
 import type { ScreenProps } from './Room';
-import { ThemePicker } from './theme';
 import TeamPicker, { randomTeams, syncTeams, teamsReady } from './TeamPicker';
 
 interface StepperProps {
@@ -108,30 +107,27 @@ export default function Lobby({ view, act }: ScreenProps) {
           />
         )}
         {view.isHost && !picked && (
-          <>
-            <div className="picker">
-              {KINDS.map((kind) => {
-                const short = GAMES[kind].min - view.players.length;
-                return (
-                  <button
-                    type="button"
-                    key={kind}
-                    className={`game-${kind}`}
-                    disabled={short > 0}
-                    onClick={() => setPicked(kind)}
-                  >
-                    <strong>{GAMES[kind].name}</strong>
-                    <small>
-                      {short > 0
-                        ? `Needs ${GAMES[kind].min} players`
-                        : GAMES[kind].blurb}
-                    </small>
-                  </button>
-                );
-              })}
-            </div>
-            <ThemePicker view={view} act={act} />
-          </>
+          <div className="picker">
+            {KINDS.map((kind) => {
+              const short = GAMES[kind].min - view.players.length;
+              return (
+                <button
+                  type="button"
+                  key={kind}
+                  className={`game-${kind}`}
+                  disabled={short > 0}
+                  onClick={() => setPicked(kind)}
+                >
+                  <strong>{GAMES[kind].name}</strong>
+                  <small>
+                    {short > 0
+                      ? `Needs ${GAMES[kind].min} players`
+                      : GAMES[kind].blurb}
+                  </small>
+                </button>
+              );
+            })}
+          </div>
         )}
       </section>
     </main>
