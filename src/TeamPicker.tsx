@@ -104,7 +104,7 @@ export default function TeamPicker({ players, teams, onChange }: Props) {
   return (
     <div className="team-picker">
       {counts.length > 1 && (
-        <div className="team-counts" role="group" aria-label="How many teams">
+        <div className="choices" role="group" aria-label="How many teams">
           {counts.map((count) => (
             <button
               type="button"

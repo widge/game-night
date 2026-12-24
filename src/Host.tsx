@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { call, saveSession, supabase } from './api';
 import type { Session } from './api';
+import { rememberedTheme } from './theme';
 
 type Status = 'checking' | 'signedOut' | 'ready';
 
@@ -59,7 +60,14 @@ export default function Host() {
     setError('');
     try {
       open(
-        (await call<{ session: Session }>({ op: 'create', name, onTv })).session
+        (
+          await call<{ session: Session }>({
+            op: 'create',
+            name,
+            onTv,
+            theme: rememberedTheme()
+          })
+        ).session
       );
     } catch (problem) {
       setError((problem as Error).message);

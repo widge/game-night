@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { GameKind } from '../supabase/functions/game/types.ts';
 import { GAMES, KINDS } from './games';
 import JoinCode from './JoinCode';
 import Players from './Players';
 import type { ScreenProps } from './Room';
+import { ThemePicker } from './theme';
 import TeamPicker, { randomTeams, syncTeams, teamsReady } from './TeamPicker';
 
 interface StepperProps {
@@ -53,16 +54,8 @@ function Setup({
   const [picks, setPicks] = useState(() => randomTeams(view.players, 2));
   const teams = kind === 'dont' ? syncTeams(view.players, picks) : undefined;
   const lopsided = !!teams && !teamsReady(teams);
-  const card = useRef<HTMLElement>(null);
-
-  // The QR code fills most of an upright phone, which would leave the settings out of sight.
-  // Braces matter: newer browsers return a promise here, which React would try to call on cleanup.
-  useEffect(() => {
-    card.current?.scrollIntoView({ block: 'nearest' });
-  }, []);
-
   return (
-    <section ref={card} className={`setup game-${kind}`}>
+    <section className={`setup game-${kind}`}>
       <h2>{info.name}</h2>
       <p>{info.blurb}</p>
       {teams && (
@@ -88,12 +81,14 @@ function Setup({
 
 export default function Lobby({ view, act }: ScreenProps) {
   const [picked, setPicked] = useState<GameKind | null>(null);
+  // Only where people gather to scan it: the host's main screen and the TV.
+  const showCode = view.you === null || (view.isHost && !picked);
 
   return (
-    <main className="lobby">
+    <main className={`lobby ${showCode ? 'with-code' : ''}`}>
       <section className="lobby-join">
         <h1 className="logo">Game Night</h1>
-        <JoinCode code={view.code} />
+        {showCode && <JoinCode code={view.code} />}
       </section>
 
       <section className="lobby-main">
@@ -113,27 +108,30 @@ export default function Lobby({ view, act }: ScreenProps) {
           />
         )}
         {view.isHost && !picked && (
-          <div className="picker">
-            {KINDS.map((kind) => {
-              const short = GAMES[kind].min - view.players.length;
-              return (
-                <button
-                  type="button"
-                  key={kind}
-                  className={`game-${kind}`}
-                  disabled={short > 0}
-                  onClick={() => setPicked(kind)}
-                >
-                  <strong>{GAMES[kind].name}</strong>
-                  <small>
-                    {short > 0
-                      ? `Needs ${GAMES[kind].min} players`
-                      : GAMES[kind].blurb}
-                  </small>
-                </button>
-              );
-            })}
-          </div>
+          <>
+            <div className="picker">
+              {KINDS.map((kind) => {
+                const short = GAMES[kind].min - view.players.length;
+                return (
+                  <button
+                    type="button"
+                    key={kind}
+                    className={`game-${kind}`}
+                    disabled={short > 0}
+                    onClick={() => setPicked(kind)}
+                  >
+                    <strong>{GAMES[kind].name}</strong>
+                    <small>
+                      {short > 0
+                        ? `Needs ${GAMES[kind].min} players`
+                        : GAMES[kind].blurb}
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
+            <ThemePicker view={view} act={act} />
+          </>
         )}
       </section>
     </main>

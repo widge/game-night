@@ -113,7 +113,8 @@ export async function handle(
         body.name,
         body.onTv === true,
         newId(),
-        token
+        token,
+        body.theme
       );
       if (await store.create(room, hostUser))
         return { session: { code: room.code, token } };

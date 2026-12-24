@@ -1,4 +1,6 @@
-import type { Card, Ctx, Game, Room } from './types.ts';
+import type { Card, Ctx, Game, Room, Theme } from './types.ts';
+
+export const THEMES: Theme[] = ['party', 'christmas'];
 
 export const TEAM_NAMES = ['Santa', 'Rudolph', 'Grinch', 'Elf'];
 export const TEAM_SIZE = 2;

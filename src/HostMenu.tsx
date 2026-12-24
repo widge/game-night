@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { View } from '../supabase/functions/game/engine.ts';
 import { call, forgetSession } from './api';
 import JoinCode from './JoinCode';
+import { ThemePicker } from './theme';
 import type { Act } from './useRoom';
 
 interface Props {
@@ -115,6 +116,8 @@ export default function HostMenu({ view, act, token, onClose }: Props) {
           </div>
         ))}
       </section>
+
+      <ThemePicker view={view} act={act} />
 
       <label className="check">
         <input

@@ -7,7 +7,8 @@ import type {
   Player,
   Room,
   Rules,
-  Team
+  Team,
+  Theme
 } from './types.ts';
 import { GameError } from './types.ts';
 import {
@@ -17,7 +18,8 @@ import {
   shuffle,
   topScore,
   TEAM_NAMES,
-  TEAM_SIZE
+  TEAM_SIZE,
+  THEMES
 } from './shared.ts';
 import { tongue } from './games/tongue.ts';
 import { bomb } from './games/bomb.ts';
@@ -45,7 +47,8 @@ const HOST_ACTIONS = [
   'remove',
   'restart',
   'end',
-  'onTv'
+  'onTv',
+  'theme'
 ];
 
 export const isGameKind = (kind: unknown): kind is GameKind =>
@@ -93,18 +96,23 @@ export function addPlayer(
   return player;
 }
 
+const asTheme = (value: unknown): Theme =>
+  THEMES.find((theme) => theme === value) ?? 'party';
+
 export function createRoom(
   code: string,
   hostName: unknown,
   onTv: boolean,
   id: string,
-  token: string
+  token: string,
+  theme?: unknown
 ): Room {
   const room: Room = {
     code,
     hostId: id,
     players: [],
     onTv,
+    theme: asTheme(theme),
     paused: null,
     game: null,
     used: {},
@@ -318,6 +326,7 @@ function hostAction(
   const { game } = room;
   if (type === 'start') start(room, payload, deck, ctx);
   else if (type === 'onTv') room.onTv = payload.on === true;
+  else if (type === 'theme') room.theme = asTheme(payload.theme);
   else if (type === 'remove') remove(room, String(payload.id));
   else if (type === 'end') closeGame(room);
   else if (type === 'pause') room.paused ??= { at: ctx.now, auto: false };
@@ -454,6 +463,7 @@ export function view(
     you: pid,
     isHost: pid === room.hostId,
     onTv: room.onTv,
+    theme: asTheme(room.theme),
     hostName: nameOf(room, room.hostId),
     paused: room.paused && (room.paused.auto ? 'auto' : 'host'),
     players: room.players.map(({ id, name, wins }) => ({

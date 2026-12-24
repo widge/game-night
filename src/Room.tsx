@@ -3,6 +3,7 @@ import type { View } from '../supabase/functions/game/engine.ts';
 import GameScreen from './GameScreen';
 import HostMenu from './HostMenu';
 import Lobby from './Lobby';
+import { Snow, useTheme } from './theme';
 import { useAwake, useRoom } from './useRoom';
 import type { Act } from './useRoom';
 import type { Live } from './live';
@@ -28,6 +29,7 @@ export default function Room({ code, token, onRemoved }: Props) {
   );
   const [menuOpen, setMenuOpen] = useState(false);
   useAwake();
+  useTheme(view?.theme);
 
   const removed = !!token && !!view && view.you === null;
   useEffect(() => {
@@ -48,8 +50,13 @@ export default function Room({ code, token, onRemoved }: Props) {
   if (!view || removed) return <main className="page">Joining…</main>;
 
   const props = { view, act, offset, live };
+  // Between turns only, so it never distracts from a card or a drawing.
+  const snowing =
+    view.theme === 'christmas' &&
+    (!view.game || ['summary', 'over'].includes(view.game.phase));
   return (
     <div className={`room ${view.game ? `game-${view.game.kind}` : ''}`}>
+      {snowing && <Snow />}
       {view.game ? (
         <GameScreen {...props} game={view.game} />
       ) : (

@@ -414,6 +414,7 @@ describe('Gamekeeper', () => {
   it('is off limits to other players', () => {
     const { act } = setup('tongue', 3);
     [
+      'theme',
       'start',
       'pause',
       'skip',
@@ -469,6 +470,20 @@ describe('Gamekeeper', () => {
     const first = room.game!.card!.id;
     act('p0', 'start', { kind: 'bomb' });
     expect(room.game!.deck.map((c) => c.id)).not.toContain(first);
+  });
+});
+
+describe('Themes', () => {
+  it('changes for everyone, mid-game, and ignores nonsense', () => {
+    const { act, room, clock } = setup('tongue', 3);
+    const themes = () =>
+      [...ids(room), null].map((id) => view(room, id, clock.now).theme);
+    expect(new Set(themes())).toEqual(new Set(['party']));
+    act('p0', 'theme', { theme: 'christmas' });
+    expect(new Set(themes())).toEqual(new Set(['christmas']));
+    expect(room.game).not.toBeNull();
+    act('p0', 'theme', { theme: '<script>' });
+    expect(room.theme).toBe('party');
   });
 });
 

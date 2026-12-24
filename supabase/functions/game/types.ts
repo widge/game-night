@@ -3,6 +3,8 @@ export type GameKind = 'tongue' | 'bomb' | 'emoji' | 'dont' | 'draw';
 // ready: waiting for someone to start the turn. judge: a buzzed answer is being checked.
 export type Phase = 'ready' | 'play' | 'judge' | 'summary' | 'over';
 
+export type Theme = 'party' | 'christmas';
+
 export interface Player {
   id: string;
   name: string;
@@ -61,6 +63,8 @@ export interface Room {
   players: Player[];
   /** The host's screen is mirrored to the TV, so it must never show a secret. */
   onTv: boolean;
+  /** How every screen looks. */
+  theme: Theme;
   paused: { at: number; auto: boolean } | null;
   game: Game | null;
   used: Partial<Record<GameKind, string[]>>;
