@@ -1,26 +1,12 @@
-import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
-import type { Card, GameKind, Room } from '../supabase/functions/game/types.ts';
+import { sampleDeck } from './sampleCards.ts';
+import type { Room } from '../supabase/functions/game/types.ts';
 import { GameError } from '../supabase/functions/game/types.ts';
 import { handle } from '../supabase/functions/game/handler.ts';
 import type { Saved, Store } from '../supabase/functions/game/handler.ts';
 
-const FILES: Record<GameKind, string> = {
-  tongue: 'cards/cards.json',
-  bomb: 'cards/bomb.json',
-  emoji: 'cards/emoji/emoji.json',
-  dont: 'cards/dont.json',
-  draw: 'cards/draw.json'
-};
-
-export const readDeck = (kind: GameKind): Card[] =>
-  JSON.parse(readFileSync(FILES[kind], 'utf8')).map((card: Card) => ({
-    ...card,
-    id: String(card.id)
-  }));
-
 export function memoryStore(
-  cards: Store['cards'] = async (kind) => readDeck(kind)
+  cards: Store['cards'] = async (kind) => sampleDeck(kind)
 ): Store {
   const rooms = new Map<string, Saved>();
   const copy = (saved?: Saved) => (saved ? structuredClone(saved) : null);

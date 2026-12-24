@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { memoryStore, readDeck } from '../dev/server.ts';
+import { memoryStore } from '../dev/server.ts';
 import {
   addPlayer,
   apply,
@@ -412,17 +412,33 @@ describe('Requests', () => {
       handle(s, null, { op: 'join', code: session.code, name: 'Nine' })
     ).rejects.toThrow('full');
   });
-});
 
-describe('Real decks', () => {
-  it.each([
-    ['tongue', 60],
-    ['bomb', 80],
-    ['emoji', 50],
-    ['dont', 150],
-    ['draw', 180]
-  ] as [GameKind, number][])('%s has its cards', (kind, count) => {
-    // Compare counts only, so a failure never prints a card.
-    expect(new Set(readDeck(kind).map((c) => c.id)).size).toBe(count);
+  it('pauses when the host drops out and carries on when they return', async () => {
+    const s = store();
+    const { session } = (await handle(s, 'u', {
+      op: 'create',
+      name: 'Host'
+    })) as {
+      session: { code: string; token: string };
+    };
+    await handle(s, null, { op: 'join', code: session.code, name: 'Ann' });
+    const act = (type: string, payload = {}) =>
+      handle(s, null, { op: 'act', ...session, type, payload });
+    await act('start', { kind: 'emoji' });
+    await act('begin');
+    const away = {
+      ...s,
+      get: async (code: string) => ({
+        ...(await s.get(code))!,
+        hostSeen: Date.now() - 60_000
+      })
+    };
+    const watch = (from: typeof s, token?: string) =>
+      handle(from, null, { op: 'view', code: session.code, token }) as Promise<{
+        paused: string | null;
+      }>;
+    expect((await watch(s)).paused).toBeNull();
+    expect((await watch(away)).paused).toBe('auto');
+    expect((await watch(s, session.token)).paused).toBeNull();
   });
 });

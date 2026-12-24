@@ -1,0 +1,13 @@
+[build]
+command = "pnpm build"
+publish = "dist"
+
+# Both values are public by design: they ship in the page. The secret key never leaves Supabase.
+[build.environment]
+VITE_SUPABASE_URL = "https://tydfwtebuhehgvdyksvw.supabase.co"
+VITE_SUPABASE_KEY = "sb_publishable_QjnHe2oo0dLSYAVqVdVcAg_juh-t7EM"
+
+[[redirects]]
+from = "/*"
+to = "/index.html"
+status = 200

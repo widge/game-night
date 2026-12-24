@@ -1,0 +1,778 @@
+:root {
+  --ink: #1d1230;
+  --paper: #ffffff;
+  --room: #43206b;
+  --bg: var(--room);
+  --fg: #ffffff;
+  --display: 'Bagel Fat One', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  font-family: Figtree, system-ui, sans-serif;
+  font-weight: 500;
+  font-size: clamp(16px, 2.1vmin + 8px, 30px);
+  color-scheme: light;
+}
+
+/* Each game floods the whole screen, so you can tell from the sofa which one is on. */
+.game-tongue {
+  --bg: #ff8fb8;
+  --fg: var(--ink);
+}
+.game-bomb {
+  --bg: #ff7d3f;
+  --fg: var(--ink);
+}
+.game-emoji {
+  --bg: #ffd23f;
+  --fg: var(--ink);
+}
+.game-dont {
+  --bg: #74c5ff;
+  --fg: var(--ink);
+}
+.game-draw {
+  --bg: #7fdca4;
+  --fg: var(--ink);
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--room);
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+a {
+  color: inherit;
+}
+
+button,
+.button {
+  font: inherit;
+  font-weight: 800;
+  min-height: 48px;
+  padding: 0.55em 1.1em;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-decoration: none;
+}
+button.light {
+  background: #fff;
+  color: var(--ink);
+}
+button.big {
+  font-size: 1.25em;
+  padding: 0.7em 1.3em;
+}
+button.giant {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 2em;
+  border-radius: 999px;
+  padding: 0.7em 1.4em;
+}
+button:active {
+  transform: translateY(2px);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 8px var(--ink);
+}
+
+input:not([type='checkbox']) {
+  font: inherit;
+  font-weight: 700;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.5em 0.8em;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+}
+.code-input {
+  font-family: var(--display);
+  font-size: 2em;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  min-height: 48px;
+}
+.check input {
+  width: 1.5em;
+  height: 1.5em;
+  flex: none;
+}
+
+.page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+.page .big:not(.light) {
+  background: #ffd23f;
+  color: var(--ink);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  width: min(100%, 24rem);
+}
+.stack label:not(.check) {
+  font-weight: 700;
+}
+[role='alert'] {
+  min-height: 1.4em;
+  font-weight: 700;
+}
+
+/* The paper crown from the cracker: on the logo, the leader and the winner. */
+.crown,
+.logo::before {
+  content: '';
+  display: inline-block;
+  width: 1.1em;
+  height: 0.75em;
+  background: #ffd23f;
+  clip-path: polygon(0 0, 25% 45%, 50% 0, 75% 45%, 100% 0, 100% 100%, 0 100%);
+}
+.logo {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 2.6rem;
+  line-height: 0.95;
+}
+.logo::before {
+  display: block;
+  width: 1.5em;
+  margin: 0 auto 0.1em;
+}
+.crown {
+  margin-right: 0.35em;
+}
+.crown.huge {
+  font-size: 4.5rem;
+  margin: 0;
+  background: var(--ink);
+}
+
+.room {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--fg);
+}
+.room > main {
+  min-height: 100dvh;
+  padding: max(0.8rem, env(safe-area-inset-top))
+    max(1rem, env(safe-area-inset-right))
+    max(4.2rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
+}
+
+.lobby {
+  display: grid;
+  gap: 1.5rem;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+.lobby-join,
+.lobby-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: 46rem;
+}
+.join-code svg {
+  display: block;
+  width: min(56vw, 44vh, 20rem);
+  height: auto;
+  margin: 0 auto 0.5rem;
+  border-radius: 12px;
+}
+.join-code strong {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.5em;
+  letter-spacing: 0.1em;
+  margin-left: 0.3em;
+}
+.players {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.players li {
+  padding: 0.4em 0.9em;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.16);
+  font-weight: 700;
+}
+.players li.me {
+  background: #fff;
+  color: var(--ink);
+}
+.players small {
+  margin-left: 0.5em;
+  font-weight: 500;
+}
+.picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.6rem;
+  width: 100%;
+}
+.picker button {
+  background: var(--bg);
+  color: var(--fg);
+  text-align: left;
+  display: grid;
+  gap: 0.2em;
+  align-content: start;
+}
+.picker strong {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.35em;
+}
+.picker small {
+  font-weight: 500;
+}
+.setup {
+  display: grid;
+  gap: 0.8rem;
+  width: 100%;
+  max-width: 28rem;
+  padding: 1.2rem;
+  border-radius: 20px;
+  background: var(--bg);
+  color: var(--fg);
+}
+.setup h2 {
+  font-size: 2rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 52px;
+}
+.stepper span {
+  flex: 1;
+  text-align: left;
+  font-weight: 700;
+}
+.stepper button {
+  min-width: 48px;
+  padding: 0;
+}
+.stepper button.wide {
+  padding: 0 1em;
+}
+.stepper output {
+  min-width: 2.2em;
+  text-align: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.game {
+  display: flex;
+  flex-direction: column;
+}
+.game-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.4rem;
+}
+.game-bar strong {
+  font-family: var(--display);
+  font-weight: 400;
+}
+.game-bar span {
+  font-weight: 700;
+}
+.timer {
+  margin-left: auto;
+  font-family: var(--display);
+  font-size: 2.6rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.timer.urgent {
+  background: var(--ink);
+  color: #fff;
+  border-radius: 14px;
+  padding: 0.08em 0.4em;
+}
+
+.stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  text-align: center;
+}
+.headline {
+  font-size: clamp(2rem, 6.5vw, 3.6rem);
+}
+.how {
+  max-width: 32ch;
+}
+.tag {
+  font-weight: 800;
+}
+.puzzle {
+  font-family: var(--display);
+  font-size: clamp(2.2rem, 8.5vw, 5rem);
+  line-height: 1.05;
+  max-width: 16ch;
+  text-wrap: balance;
+}
+.hint {
+  font-weight: 800;
+  padding: 0.3em 0.9em;
+  border-radius: 999px;
+  background: #fff;
+}
+.answer {
+  font-size: 1.5rem;
+  font-weight: 800;
+  padding: 0.4em 0.9em;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+}
+.answer small {
+  display: block;
+  font-size: 0.6em;
+  font-weight: 500;
+}
+.emoji {
+  font-size: clamp(3.4rem, 15vw, 8rem);
+  line-height: 1.15;
+}
+.letters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3em 1.1em;
+  font-size: clamp(1.4rem, 5vw, 2.4rem);
+  font-weight: 800;
+}
+.letters span {
+  letter-spacing: 0.22em;
+  margin-right: -0.22em;
+  white-space: nowrap;
+}
+
+.bomb {
+  width: 7rem;
+  height: 7rem;
+  border-radius: 50%;
+  background: var(--ink);
+  position: relative;
+  animation: throb 0.9s infinite;
+}
+.bomb::before {
+  content: '';
+  position: absolute;
+  top: -1.3rem;
+  left: 4.4rem;
+  width: 0.7rem;
+  height: 2rem;
+  background: var(--ink);
+  rotate: 35deg;
+}
+.bomb::after {
+  content: '';
+  position: absolute;
+  top: -2.2rem;
+  left: 5.2rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  background: #fff27a;
+  clip-path: polygon(
+    50% 0,
+    62% 35%,
+    100% 50%,
+    62% 65%,
+    50% 100%,
+    38% 65%,
+    0 50%,
+    38% 35%
+  );
+}
+.holding .bomb {
+  animation-duration: 0.45s;
+}
+@keyframes throb {
+  50% {
+    scale: 1.08;
+  }
+}
+
+.card {
+  width: min(100%, 24rem);
+  border-radius: 20px;
+  overflow: hidden;
+  background: #fff;
+}
+.card h2 {
+  padding: 0.5em;
+  font-size: 2.2rem;
+  background: var(--ink);
+  color: #fff;
+}
+.card li {
+  padding: 0.35em;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.scores {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.scores li {
+  display: flex;
+  gap: 0.6em;
+  padding: 0.3em 0.8em;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.45);
+  font-weight: 700;
+}
+.scores li.me {
+  background: #fff;
+}
+.scores li.out {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+.scores b {
+  font-variant-numeric: tabular-nums;
+}
+.log {
+  display: grid;
+  gap: 0.4rem;
+  width: min(100%, 40rem);
+  max-height: 46dvh;
+  overflow-y: auto;
+}
+.log li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.5em 0.9em;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.45);
+  text-align: left;
+}
+.log li.got {
+  background: #fff;
+}
+.log li.got b::before {
+  content: '✓ ';
+}
+.log.single {
+  max-height: none;
+}
+.log.single li {
+  justify-content: center;
+  font-size: 1.4rem;
+}
+
+.scribble {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+.scribble canvas {
+  width: min(100%, 62dvh * 1.5);
+  aspect-ratio: 3 / 2;
+  border-radius: 16px;
+  background: #fff;
+}
+.scribble canvas.mine {
+  touch-action: none;
+  cursor: crosshair;
+}
+.scribble + .stage {
+  flex: none;
+  margin-top: 0.8rem;
+}
+.secret {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: center;
+  text-align: center;
+  font-size: 1.1rem;
+}
+.secret strong {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.4em;
+}
+.inks,
+.guessers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.ink {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid #fff;
+}
+.ink[aria-pressed='true'] {
+  box-shadow: 0 0 0 4px var(--ink);
+}
+
+.host-button {
+  position: fixed;
+  right: max(0.8rem, env(safe-area-inset-right));
+  bottom: max(0.8rem, env(safe-area-inset-bottom));
+  z-index: 3;
+  background: #fff;
+  color: var(--ink);
+}
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  text-align: center;
+  background: var(--room);
+  color: #fff;
+}
+.overlay h2 {
+  font-size: 3rem;
+}
+.overlay .big {
+  background: #ffd23f;
+  color: var(--ink);
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  top: 1rem;
+  translate: -50%;
+  z-index: 4;
+  padding: 0.6em 1.1em;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
+.toast:empty {
+  display: none;
+}
+
+.menu {
+  width: min(100% - 1.5rem, 32rem);
+  max-height: 92dvh;
+  padding: 1.1rem;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--ink);
+}
+.menu::backdrop {
+  background: rgb(29 18 48 / 0.7);
+}
+.menu[open] {
+  display: grid;
+  gap: 1rem;
+}
+.menu header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.menu .light {
+  background: #ece7f3;
+}
+.menu-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.menu .join-code {
+  text-align: center;
+}
+
+/* A phone on its side, which is how the host's screen is cast. */
+@media (orientation: landscape) {
+  .lobby {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 2.5rem;
+  }
+  .lobby-join {
+    width: auto;
+  }
+  .join-code svg {
+    width: min(34vw, 48vh);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  :root {
+    font-size: 15px;
+  }
+  .logo {
+    font-size: 1.8rem;
+  }
+  .stage {
+    gap: 0.6rem;
+  }
+  .puzzle {
+    font-size: clamp(2rem, 13vh, 4rem);
+    max-width: 24ch;
+  }
+  .emoji {
+    font-size: 22vh;
+  }
+  .headline {
+    font-size: 2rem;
+  }
+  .bomb {
+    width: 4rem;
+    height: 4rem;
+    margin-top: 1rem;
+  }
+  .bomb::before {
+    left: 2.4rem;
+    height: 1.6rem;
+  }
+  .bomb::after {
+    left: 3rem;
+  }
+  button.giant {
+    font-size: 1.6em;
+  }
+  .game-bar {
+    min-height: 2.4rem;
+  }
+  .timer {
+    font-size: 2rem;
+  }
+  .room > main {
+    padding-bottom: 0.8rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bomb {
+    animation: none;
+  }
+}
+
+.card li::before {
+  content: '✕ ';
+  color: #c4122a;
+}
+.bomb {
+  margin-top: 2.4rem;
+}
+.tools {
+  display: grid;
+  gap: 0.8rem;
+  justify-items: center;
+}
+/* On its side, a phone has no height to spare, so the tools sit beside the drawing. */
+@media (orientation: landscape) {
+  .scribble:has(.tools) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 18rem);
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+  .scribble:has(.tools) .secret {
+    grid-column: 1 / -1;
+  }
+  .scribble canvas {
+    width: min(62vw, 66dvh * 1.5);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .secret {
+    font-size: 0.95rem;
+  }
+  .ink {
+    width: 40px;
+    min-height: 40px;
+  }
+  .card h2 {
+    font-size: 1.8rem;
+    padding: 0.35em;
+  }
+  .card li {
+    padding: 0.2em;
+  }
+}

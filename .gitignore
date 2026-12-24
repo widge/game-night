@@ -8,3 +8,6 @@ dist/
 
 # Card decks contain spoilers; they live in Supabase only
 cards/
+
+# Supabase CLI state
+supabase/.temp/
