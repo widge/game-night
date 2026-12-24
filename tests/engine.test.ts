@@ -8,6 +8,8 @@ import {
   view,
   winners
 } from '../supabase/functions/game/engine.ts';
+import { randomTeams, syncTeams } from '../src/TeamPicker.tsx';
+import { maxTeams } from '../supabase/functions/game/shared.ts';
 import { letters } from '../supabase/functions/game/games/emoji.ts';
 import { handle } from '../supabase/functions/game/handler.ts';
 import type {
@@ -214,11 +216,12 @@ describe("Don't Say It", () => {
     const { act, see, room } = setup('dont', 6);
     const describer = see('p0').turnId!;
     act(describer, 'begin');
-    const mates = room.game!.teams!.A.filter((id) => id !== describer);
-    mates.concat().forEach((id) => expect(leaks(see(id))).toBe(false));
-    room
-      .game!.teams!.B.concat(describer)
-      .forEach((id) => expect(leaks(see(id))).toBe(true));
+    const mine = room.game!.teams!.find((team) =>
+      team.ids.includes(describer)
+    )!;
+    ids(room).forEach((id) =>
+      expect(leaks(see(id))).toBe(id === describer || !mine.ids.includes(id))
+    );
     expect(leaks(see(null))).toBe(false);
   });
 
@@ -230,30 +233,80 @@ describe("Don't Say It", () => {
       act(describer, 'begin');
       act(describer, 'busted');
       expect(room.game!.log).toHaveLength(0);
-      if (room.game!.teams!.A.includes(describer)) act(describer, 'got');
+      if (room.game!.teams![0].ids.includes(describer)) act(describer, 'got');
       wait(45_000);
       next();
       guard += 1;
     }
-    expect(room.game!.scores).toEqual({ A: 3, B: 0 });
+    expect(Object.values(room.game!.scores).sort()).toEqual([0, 3]);
     expect(winners(room.game!)).toHaveLength(2);
   });
 });
 
+describe('Team picker', () => {
+  const people = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      id: `p${i}`,
+      name: `P${i}`,
+      wins: 0,
+      host: i === 0,
+      away: false
+    }));
+
+  it('offers more teams for more players', () => {
+    expect([4, 5, 6, 7, 8].map(maxTeams)).toEqual([2, 2, 3, 3, 4]);
+  });
+
+  it('settles on the same fair teams every time as people come and go', () => {
+    const picked = randomTeams(people(8), 4);
+    expect(picked.map((t) => t.ids.length)).toEqual([2, 2, 2, 2]);
+    const five = syncTeams(people(5), picked);
+    expect(five).toHaveLength(2);
+    expect(five).toEqual(syncTeams(people(5), picked));
+    expect(five.flatMap((t) => t.ids).sort()).toEqual([
+      'p0',
+      'p1',
+      'p2',
+      'p3',
+      'p4'
+    ]);
+    expect(
+      syncTeams(people(8), randomTeams(people(6), 2)).flatMap((t) => t.ids)
+    ).toHaveLength(8);
+  });
+});
+
 describe('Picking teams', () => {
-  const teams = { A: ['p0', 'p3'], B: ['p1', 'p2'] };
+  const teams = [
+    { name: 'Grinch', ids: ['p0', 'p3'] },
+    { name: 'Elf', ids: ['p1', 'p2'] }
+  ];
+  const four = [
+    { name: 'Elf', ids: ['p0', 'p1'] },
+    { name: 'Santa', ids: ['p2', 'p3'] },
+    { name: 'Rudolph', ids: ['p4', 'p5'] },
+    { name: 'Grinch', ids: ['p6', 'p7'] }
+  ];
 
   it('uses the teams the host picked', () => {
     expect(setup('dont', 4, false, { teams }).room.game!.teams).toEqual(teams);
   });
 
-  it('refuses lopsided, missing or invented players', () => {
+  it('refuses lopsided, missing, invented or oddly named teams', () => {
+    const with2 = (a: string[], b: string[]) => [
+      { name: 'Elf', ids: a },
+      { name: 'Santa', ids: b }
+    ];
     [
-      { A: ['p0'], B: ['p1', 'p2', 'p3'] },
-      { A: ['p0', 'p3'], B: ['p1'] },
-      { A: ['p0', 'p3'], B: ['p1', 'nobody'] },
-      { A: ['p0', 'p0'], B: ['p1', 'p2'] },
-      { A: 'p0' }
+      with2(['p0'], ['p1', 'p2', 'p3']),
+      with2(['p0', 'p3'], ['p1']),
+      with2(['p0', 'p3'], ['p1', 'nobody']),
+      with2(['p0', 'p0'], ['p1', 'p2']),
+      [{ name: 'Elf', ids: ['p0', 'p1', 'p2', 'p3'] }],
+      [teams[0], { ...teams[1], name: 'Grinch' }],
+      [teams[0], { ...teams[1], name: 'Rude' }],
+      [null, null],
+      'nonsense'
     ].forEach((bad) =>
       expect(() => setup('dont', 4, false, { teams: bad })).toThrow()
     );
@@ -266,7 +319,55 @@ describe('Picking teams', () => {
     ids(room).forEach((id) => expect(see(id).play.calledBy).toBe('P1'));
     act('p0', 'got');
     expect(see('p0').play.calledBy).toBeNull();
-    expect(room.game!.scores).toEqual({ A: 1, B: 0 });
+    expect(room.game!.scores).toEqual({ Grinch: 1, Elf: 0 });
+  });
+
+  it('gives four teams equal turns, and everyone in them a go at describing', () => {
+    const { act, see, wait, next, room } = setup('dont', 8, false, {
+      teams: four,
+      goal: 2
+    });
+    const turns: string[] = [];
+    while (see('p0').phase !== 'over' && turns.length < 40) {
+      const describer = see('p0').turnId!;
+      turns.push(describer);
+      act(describer, 'begin');
+      expect(ids(room).filter((id) => leaks(see(id)))).toHaveLength(7);
+      if (describer === 'p2' || describer === 'p3') act(describer, 'got');
+      wait(45_000);
+      next();
+    }
+    expect(turns).toEqual(['p0', 'p2', 'p4', 'p6', 'p1', 'p3', 'p5', 'p7']);
+    expect(winners(room.game!)).toEqual(['p2', 'p3']);
+  });
+
+  it('folds a team of one into another when someone leaves', () => {
+    const { act, see, room } = setup('dont', 8, false, { teams: four });
+    act('p0', 'begin');
+    act('p0', 'remove', { id: 'p7' });
+    expect(room.game!.teams).toHaveLength(3);
+    expect(room.game!.scores).not.toHaveProperty('Grinch');
+    expect(room.game!.teams!.flatMap((t) => t.ids).sort()).toEqual([
+      'p0',
+      'p1',
+      'p2',
+      'p3',
+      'p4',
+      'p5',
+      'p6'
+    ]);
+    expect(see('p0')).toMatchObject({ phase: 'play', turnId: 'p0' });
+  });
+
+  it('evens up two teams when one is left short', () => {
+    const { act, room } = setup('dont', 5, false, {
+      teams: [
+        { name: 'Elf', ids: ['p0', 'p1', 'p2'] },
+        { name: 'Santa', ids: ['p3', 'p4'] }
+      ]
+    });
+    act('p0', 'remove', { id: 'p4' });
+    expect(room.game!.teams!.map((t) => t.ids.length)).toEqual([2, 2]);
   });
 });
 

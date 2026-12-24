@@ -39,8 +39,9 @@ export const GAMES: Record<GameKind, GameInfo> = {
   },
   dont: {
     name: 'Don’t Say It',
-    blurb: 'Two teams. Describe the word without using any of the banned ones.',
-    how: 'Get your team to say the word. The other team can see your card and is listening for slips.',
+    blurb:
+      'Play in teams. Describe the word without using any of the banned ones.',
+    how: 'Get your team to say the word. The other teams can see your card and are listening for slips.',
     min: 4,
     goal: { label: 'Points to win', value: 10, step: 1 },
     seconds: { label: 'Seconds a turn', value: 45, step: 5 }

@@ -183,7 +183,7 @@ export function DontPlay(props: PlayProps) {
     };
   let message = `${game.turnName} is describing for ${game.team}`;
   if (!word && describing)
-    message = 'The other team has your card. Get them to show you!';
+    message = 'Another team has your card. Get them to show you!';
   else if (myTeam && !describing && !opponent)
     message = `Shout! What is ${game.turnName} describing?`;
 

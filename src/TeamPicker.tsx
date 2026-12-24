@@ -1,78 +1,110 @@
 import type { View } from '../supabase/functions/game/engine.ts';
+import {
+  maxTeams,
+  shuffle,
+  TEAM_NAMES,
+  TEAM_SIZE
+} from '../supabase/functions/game/shared.ts';
+import type { Team } from '../supabase/functions/game/types.ts';
 
-export type Side = 'A' | 'B';
-export type Sides = Record<string, Side>;
+type Players = View['players'];
 
-const NAMES: Record<Side, string> = { A: 'Team Holly', B: 'Team Ivy' };
-
-/** An even random split, for the starting point and the Shuffle button. */
-export function randomSides(players: View['players']): Sides {
-  const order = players
-    .map(({ id }) => ({ id, sort: Math.random() }))
-    .sort((a, b) => a.sort - b.sort);
-  return Object.fromEntries(order.map(({ id }, i) => [id, i % 2 ? 'B' : 'A']));
-}
-
-/** Turns the picks into teams. Anyone who joined since goes to the smaller side. */
-export function toTeams(players: View['players'], sides: Sides) {
-  const teams: Record<Side, string[]> = { A: [], B: [] };
-  players
-    .filter(({ id }) => sides[id])
-    .forEach(({ id }) => teams[sides[id]].push(id));
-  players
-    .filter(({ id }) => !sides[id])
-    .forEach(({ id }) =>
-      teams[teams.B.length < teams.A.length ? 'B' : 'A'].push(id)
-    );
+/** An even random split into randomly named teams. */
+export function randomTeams(players: Players, count: number): Team[] {
+  const teams = shuffle(TEAM_NAMES, Math.random)
+    .slice(0, count)
+    .map((name): Team => ({ name, ids: [] }));
+  shuffle(players, Math.random).forEach(({ id }, i) =>
+    teams[i % count].ids.push(id)
+  );
   return teams;
 }
 
-interface Props {
-  players: View['players'];
-  sides: Sides;
-  onChange: (sides: Sides) => void;
+/** Keeps the picks in step with who's here: leavers drop out, latecomers fill the smallest team. */
+export function syncTeams(players: Players, teams: Team[]): Team[] {
+  // With too few people for this many teams, the last ones go and their players are shared out.
+  const fits = teams.slice(0, Math.max(2, maxTeams(players.length)));
+  const here = fits.map(({ name, ids }) => ({
+    name,
+    ids: ids.filter((id) => players.some((p) => p.id === id))
+  }));
+  players
+    .filter(({ id }) => !here.some(({ ids }) => ids.includes(id)))
+    .forEach(({ id }) =>
+      here.reduce((a, b) => (b.ids.length < a.ids.length ? b : a)).ids.push(id)
+    );
+  return here;
 }
 
-export default function TeamPicker({ players, sides, onChange }: Props) {
-  const teams = toTeams(players, sides);
-  const move = (id: string, to: Side) => {
-    const now = Object.fromEntries([
-      ...teams.A.map((p) => [p, 'A']),
-      ...teams.B.map((p) => [p, 'B'])
-    ]) as Sides;
-    onChange({ ...now, [id]: to });
+export const teamsReady = (teams: Team[]) =>
+  teams.every(({ ids }) => ids.length >= TEAM_SIZE);
+
+interface Props {
+  players: Players;
+  teams: Team[];
+  onChange: (teams: Team[]) => void;
+}
+
+export default function TeamPicker({ players, teams, onChange }: Props) {
+  const counts = Array.from(
+    { length: maxTeams(players.length) - 1 },
+    (_, i) => i + 2
+  );
+  const move = (id: string, from: number) => {
+    const to = (from + 1) % teams.length;
+    onChange(
+      teams.map(({ name, ids }, i) => {
+        const others = ids.filter((other) => other !== id);
+        return { name, ids: i === to ? [...others, id] : others };
+      })
+    );
   };
 
   return (
     <div className="team-picker">
-      {(['A', 'B'] as const).map((side) => {
-        const other = side === 'A' ? 'B' : 'A';
-        return (
-          <section key={side}>
-            <h3>{NAMES[side]}</h3>
-            {teams[side].map((id) => {
-              const name = players.find((p) => p.id === id)?.name;
-              return (
-                <button
-                  type="button"
-                  className="light"
-                  key={id}
-                  aria-label={`Move ${name} to ${NAMES[other]}`}
-                  onClick={() => move(id, other)}
-                >
-                  {name}
-                </button>
-              );
-            })}
-          </section>
-        );
-      })}
+      {counts.length > 1 && (
+        <div className="team-counts" role="group" aria-label="How many teams">
+          {counts.map((count) => (
+            <button
+              type="button"
+              key={count}
+              className={count === teams.length ? '' : 'light'}
+              aria-pressed={count === teams.length}
+              onClick={() => onChange(randomTeams(players, count))}
+            >
+              {count} teams
+            </button>
+          ))}
+        </div>
+      )}
+      {teams.map(({ name: team, ids }, index) => (
+        <section key={team}>
+          <h3>Team {team}</h3>
+          {ids.map((id) => {
+            const name = players.find((p) => p.id === id)?.name;
+            return (
+              <button
+                type="button"
+                className="light"
+                key={id}
+                aria-label={`Move ${name} to Team ${teams[(index + 1) % teams.length].name}`}
+                onClick={() => move(id, index)}
+              >
+                {name}
+              </button>
+            );
+          })}
+        </section>
+      ))}
       <p>
-        {teams.A.length < 2 || teams.B.length < 2
-          ? 'Each team needs at least two people.'
-          : 'Tap a name to switch their team.'}
+        {teamsReady(teams)
+          ? 'Tap a name to move them to the next team.'
+          : 'Each team needs at least two people.'}
       </p>
-      <button type="button" onClick={() => onChange(randomSides(players))}>
+      <button
+        type="button"
+        onClick={() => onChange(randomTeams(players, teams.length))}
+      >
         Shuffle
       </button>
     </div>

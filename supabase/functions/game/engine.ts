@@ -6,10 +6,19 @@ import type {
   Payload,
   Player,
   Room,
-  Rules
+  Rules,
+  Team
 } from './types.ts';
 import { GameError } from './types.ts';
-import { current, nameOf, ready, shuffle, topScore } from './shared.ts';
+import {
+  current,
+  nameOf,
+  ready,
+  shuffle,
+  topScore,
+  TEAM_NAMES,
+  TEAM_SIZE
+} from './shared.ts';
 import { tongue } from './games/tongue.ts';
 import { bomb } from './games/bomb.ts';
 import { emoji } from './games/emoji.ts';
@@ -25,7 +34,6 @@ const RULES: Record<GameKind, Rules> = {
 };
 
 export const MAX_PLAYERS = 8;
-const TEAM_NAMES = { A: 'Team Holly', B: 'Team Ivy' };
 
 const HOST_ACTIONS = [
   'start',
@@ -52,6 +60,9 @@ function cleanName(name: unknown): string {
   return clean;
 }
 
+const smallest = (teams: Team[]) =>
+  teams.reduce((a, b) => (b.ids.length < a.ids.length ? b : a));
+
 export function addPlayer(
   room: Room,
   rawName: unknown,
@@ -70,8 +81,7 @@ export function addPlayer(
   const { game } = room;
   if (game && game.phase !== 'over') {
     if (game.teams) {
-      const { A, B } = game.teams;
-      (B.length < A.length ? B : A).push(id);
+      smallest(game.teams).ids.push(id);
     } else {
       game.order.push(id);
       // A latecomer to Time Bomb gets as many lives as the weakest survivor.
@@ -108,9 +118,10 @@ export function winners(game: Game): string[] {
   const best = topScore(game);
   if (game.kind !== 'bomb' && best <= 0) return [];
   const top = Object.keys(game.scores).filter((id) => game.scores[id] === best);
+  if (!game.teams) return top;
   return game.teams
-    ? top.flatMap((team) => game.teams![team as 'A' | 'B'])
-    : top;
+    .filter(({ name }) => top.includes(name))
+    .flatMap(({ ids }) => ids);
 }
 
 function closeGame(room: Room) {
@@ -134,23 +145,41 @@ const clamp = (value: unknown, fallback: number, min: number, max: number) => {
     : fallback;
 };
 
-/** The host's teams if they chose any, otherwise an even random split. */
-function pickTeams(room: Room, chosen: unknown, shuffled: string[]) {
+/** The host's teams if they chose any, otherwise two even ones at random. */
+function pickTeams(
+  room: Room,
+  chosen: unknown,
+  shuffled: string[],
+  ctx: Ctx
+): Team[] {
   if (!chosen) {
     const half = Math.ceil(shuffled.length / 2);
-    return { A: shuffled.slice(0, half), B: shuffled.slice(half) };
+    const [first, second] = shuffle(TEAM_NAMES, ctx.rand);
+    return [
+      { name: first, ids: shuffled.slice(0, half) },
+      { name: second, ids: shuffled.slice(half) }
+    ];
   }
-  const { A, B } = chosen as Record<'A' | 'B', unknown>;
-  const teams = {
-    A: Array.isArray(A) ? A.map(String) : [],
-    B: Array.isArray(B) ? B.map(String) : []
-  };
-  const picked = [...teams.A, ...teams.B];
-  const everyone = room.players.every((p) => picked.includes(p.id));
-  if (!everyone || picked.length !== room.players.length) {
+  const teams = (Array.isArray(chosen) ? chosen : []).map((team) => ({
+    name: String(team?.name),
+    ids: Array.isArray(team?.ids) ? team.ids.map(String) : []
+  }));
+  const names = new Set(teams.map(({ name }) => name));
+  if (
+    teams.length < 2 ||
+    names.size !== teams.length ||
+    ![...names].every((n) => TEAM_NAMES.includes(n))
+  ) {
+    throw new GameError('Pick between two and four teams');
+  }
+  const picked = teams.flatMap(({ ids }) => ids);
+  if (
+    picked.length !== room.players.length ||
+    !room.players.every((p) => picked.includes(p.id))
+  ) {
     throw new GameError('The players have changed, so check the teams again');
   }
-  if (teams.A.length < 2 || teams.B.length < 2)
+  if (teams.some(({ ids }) => ids.length < TEAM_SIZE))
     throw new GameError('Each team needs two people');
   return teams;
 }
@@ -178,8 +207,9 @@ function start(room: Room, payload: Payload, deck: Card[], ctx: Ctx) {
     room.players.map((p) => p.id),
     ctx.rand
   );
-  const teams = kind === 'dont' ? pickTeams(room, payload.teams, order) : null;
-  const scorers = teams ? ['A', 'B'] : order;
+  const teams =
+    kind === 'dont' ? pickTeams(room, payload.teams, order, ctx) : null;
+  const scorers = teams ? teams.map(({ name }) => name) : order;
   const game: Game = {
     kind,
     phase: 'ready',
@@ -207,6 +237,31 @@ function start(room: Room, payload: Payload, deck: Card[], ctx: Ctx) {
   room.game = game;
 }
 
+function removeFromTeam(game: Game, id: string) {
+  const teams = game.teams!;
+  const before = describer(game);
+  const index = teams.findIndex(({ ids }) => ids.includes(id));
+  const team = teams[index];
+  team.ids = team.ids.filter((p) => p !== id);
+
+  // Someone left on their own joins the smallest other team, and theirs drops out.
+  // There are always at least two teams left, or there would be too few players to go on.
+  if (team.ids.length < TEAM_SIZE && teams.length > 2) {
+    const round = Math.floor(game.at / teams.length);
+    const place = game.at % teams.length;
+    teams.splice(index, 1);
+    smallest(teams).ids.push(...team.ids);
+    delete game.scores[team.name];
+    delete game.before[team.name];
+    game.at = round * teams.length + (index < place ? place - 1 : place);
+  } else if (team.ids.length < TEAM_SIZE) {
+    // Two teams left and one is short, so it borrows from the other.
+    const other = teams[1 - index];
+    team.ids.push(other.ids.pop()!);
+  }
+  if (describer(game) !== before) ready(game);
+}
+
 function remove(room: Room, id: string) {
   if (id === room.hostId) throw new GameError("You can't remove yourself");
   room.players = room.players.filter((p) => p.id !== id);
@@ -215,14 +270,8 @@ function remove(room: Room, id: string) {
 
   const enough = room.players.length >= RULES[game.kind].minPlayers;
   if (game.teams) {
-    const wasDescribing = describer(game) === id;
-    game.teams = {
-      A: game.teams.A.filter((p) => p !== id),
-      B: game.teams.B.filter((p) => p !== id)
-    };
-    if (!enough || game.teams.A.length < 2 || game.teams.B.length < 2)
-      closeGame(room);
-    else if (wasDescribing) ready(game);
+    if (enough) removeFromTeam(game, id);
+    else closeGame(room);
     return;
   }
 
@@ -368,8 +417,7 @@ function viewGame(
   const secretClock = game.kind === 'bomb';
   const turnOf =
     game.kind === 'emoji' ? null : game.teams ? describer(game) : current(game);
-  const names = (id: string) =>
-    game.teams ? TEAM_NAMES[id as 'A' | 'B'] : nameOf(room, id);
+  const names = (id: string) => (game.teams ? `Team ${id}` : nameOf(room, id));
   return {
     kind: game.kind,
     phase: game.phase,
@@ -381,7 +429,7 @@ function viewGame(
     turnName: turnOf && nameOf(room, turnOf),
     turnKey: turnKey(game),
     yours: pid !== null && pid === turnOf,
-    team: game.teams && TEAM_NAMES[teamUp(game)],
+    team: game.teams && `Team ${teamUp(game).name}`,
     scores: Object.entries(game.scores)
       .map(([id, score]) => ({ id, name: names(id), score }))
       .sort((a, b) => b.score - a.score),

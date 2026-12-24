@@ -4,7 +4,7 @@ import { GAMES, KINDS } from './games';
 import JoinCode from './JoinCode';
 import Players from './Players';
 import type { ScreenProps } from './Room';
-import TeamPicker, { randomSides, toTeams } from './TeamPicker';
+import TeamPicker, { randomTeams, syncTeams, teamsReady } from './TeamPicker';
 
 interface StepperProps {
   label: string;
@@ -50,15 +50,15 @@ function Setup({
   const info = GAMES[kind];
   const [goal, setGoal] = useState(info.goal.value);
   const [seconds, setSeconds] = useState(info.seconds.value);
-  const [sides, setSides] = useState(() => randomSides(view.players));
-  const teams = kind === 'dont' ? toTeams(view.players, sides) : undefined;
-  const lopsided = !!teams && (teams.A.length < 2 || teams.B.length < 2);
+  const [picks, setPicks] = useState(() => randomTeams(view.players, 2));
+  const teams = kind === 'dont' ? syncTeams(view.players, picks) : undefined;
+  const lopsided = !!teams && !teamsReady(teams);
   return (
     <section className={`setup game-${kind}`}>
       <h2>{info.name}</h2>
       <p>{info.blurb}</p>
       {teams && (
-        <TeamPicker players={view.players} sides={sides} onChange={setSides} />
+        <TeamPicker players={view.players} teams={teams} onChange={setPicks} />
       )}
       <Stepper {...info.goal} value={goal} onChange={setGoal} />
       <Stepper {...info.seconds} value={seconds} onChange={setSeconds} />

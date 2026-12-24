@@ -1,4 +1,5 @@
 import type { GameView } from '../supabase/functions/game/engine.ts';
+import type { Team } from '../supabase/functions/game/types.ts';
 import { GAMES } from './games';
 import { BombPlay, DontPlay, EmojiPlay, TonguePlay } from './plays';
 import type { ScreenProps } from './Room';
@@ -101,8 +102,8 @@ function Summary(props: PlayProps) {
 function Over(props: PlayProps) {
   const { view, game, act } = props;
   // Keep the same teams for a rematch, unless someone has joined or left since.
-  const last = game.play.teams as { A: string[]; B: string[] } | undefined;
-  const onTeams = last ? [...last.A, ...last.B] : [];
+  const last = game.play.teams as Team[] | undefined;
+  const onTeams = last?.flatMap(({ ids }) => ids) ?? [];
   const same =
     onTeams.length === view.players.length &&
     view.players.every((p) => onTeams.includes(p.id));

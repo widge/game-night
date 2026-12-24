@@ -21,6 +21,11 @@ export interface LogEntry {
   by?: string;
 }
 
+export interface Team {
+  name: string;
+  ids: string[];
+}
+
 export interface Game {
   kind: GameKind;
   phase: Phase;
@@ -46,7 +51,8 @@ export interface Game {
   who: string | null;
   /** Points a correct answer is worth, fixed at the moment of the buzz. */
   worth: number;
-  teams: Record<'A' | 'B', string[]> | null;
+  /** In turn order. A list, because the database doesn't keep the order of object keys. */
+  teams: Team[] | null;
 }
 
 export interface Room {

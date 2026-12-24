@@ -1,5 +1,11 @@
 import type { Card, Ctx, Game, Room } from './types.ts';
 
+export const TEAM_NAMES = ['Santa', 'Rudolph', 'Grinch', 'Elf'];
+export const TEAM_SIZE = 2;
+
+export const maxTeams = (players: number) =>
+  Math.min(TEAM_NAMES.length, Math.floor(players / TEAM_SIZE));
+
 export const current = (game: Game) => game.order[game.at];
 
 export const nameOf = (room: Room, id: string | null) =>

@@ -840,3 +840,13 @@ button.player:not(.me) {
     font-size: 0.85rem;
   }
 }
+
+.team-counts {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.4rem;
+}
+.team-counts button {
+  flex: 1;
+  padding-inline: 0.4em;
+}
