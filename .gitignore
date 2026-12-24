@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.idea/
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# Card decks contain spoilers; they live in Supabase only
+cards/
