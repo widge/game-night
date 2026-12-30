@@ -214,18 +214,18 @@ export function DontPlay(props: PlayProps) {
         </p>
       )}
       <div className="row">
+        {(describing || opponent) && (
+          <button type="button" className="big" onClick={tap('got')}>
+            They got it
+          </button>
+        )}
         {describing && (
-          <>
-            <button type="button" className="big" onClick={tap('got')}>
-              They got it
-            </button>
-            <button type="button" className="light" onClick={tap('pass')}>
-              Pass
-            </button>
-          </>
+          <button type="button" className="light" onClick={tap('pass')}>
+            Pass
+          </button>
         )}
         {opponent && (
-          <button type="button" className="big" onClick={tap('busted')}>
+          <button type="button" className="big light" onClick={tap('busted')}>
             Banned word said!
           </button>
         )}

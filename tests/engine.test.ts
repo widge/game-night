@@ -322,6 +322,16 @@ describe('Picking teams', () => {
     expect(room.game!.scores).toEqual({ Grinch: 1, Elf: 0 });
   });
 
+  it('lets the describer or a rival mark a word right, but not their own team', () => {
+    const { act, room } = setup('dont', 4, false, { teams });
+    act('p0', 'begin');
+    act('p3', 'got');
+    expect(room.game!.scores).toEqual({ Grinch: 0, Elf: 0 });
+    act('p1', 'got');
+    act('p0', 'got');
+    expect(room.game!.scores).toEqual({ Grinch: 2, Elf: 0 });
+  });
+
   it('gives four teams equal turns, and everyone in them a go at describing', () => {
     const { act, see, wait, next, room } = setup('dont', 8, false, {
       teams: four,
@@ -372,6 +382,23 @@ describe('Picking teams', () => {
 });
 
 describe('Draw and guess', () => {
+  it('lets anyone name who got it, but never themselves or the artist', () => {
+    const { act, see, room } = setup('draw', 4);
+    const artist = see('p0').turnId!;
+    const [guesser, other] = ids(room).filter((id) => id !== artist);
+    act(artist, 'begin');
+    act(guesser, 'guessed', { by: guesser });
+    act(guesser, 'guessed', { by: artist });
+    expect(see('p0').phase).toBe('play');
+    act(other, 'guessed', { by: guesser });
+    act(artist, 'guessed', { by: guesser });
+    expect(room.game!.scores).toMatchObject({
+      [guesser]: 2,
+      [artist]: 1,
+      [other]: 0
+    });
+  });
+
   it('gives a mirrored host artist a helper who cannot guess', () => {
     const { act, see, room } = setup('draw', 4, true);
     while (!see('p0').yours) act('p0', 'skip');

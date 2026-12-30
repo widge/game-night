@@ -31,7 +31,7 @@ const WIDTH = 1200;
 const HEIGHT = 800;
 const SEND_EVERY_MS = 100;
 
-export default function Scribble({ game, act, live }: PlayProps) {
+export default function Scribble({ view, game, act, live }: PlayProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const strokes = useRef<Stroke[]>([]);
   const current = useRef<Stroke | null>(null);
@@ -47,6 +47,9 @@ export default function Scribble({ game, act, live }: PlayProps) {
     holder: string | null;
     guessers?: { id: string; name: string }[];
   };
+
+  // The TV only watches, and with two players there's nobody for a guesser to name.
+  const canScore = view.you !== null && !!guessers?.length;
 
   const paint = useCallback(() => {
     const ctx = canvas.current?.getContext('2d');
@@ -196,43 +199,51 @@ export default function Scribble({ game, act, live }: PlayProps) {
           current.current = null;
         }}
       />
-      {drawing && (
+      {(drawing || canScore) && (
         <div className="tools">
-          <div className="inks">
-            {COLORS.map((ink, index) => (
+          {drawing && (
+            <div className="inks">
+              {COLORS.map((ink, index) => (
+                <button
+                  type="button"
+                  key={ink}
+                  className="ink"
+                  style={{ background: ink }}
+                  aria-label={COLOR_NAMES[index]}
+                  aria-pressed={ink === color}
+                  onClick={() => setColor(ink)}
+                />
+              ))}
               <button
                 type="button"
-                key={ink}
-                className="ink"
-                style={{ background: ink }}
-                aria-label={COLOR_NAMES[index]}
-                aria-pressed={ink === color}
-                onClick={() => setColor(ink)}
-              />
-            ))}
-            <button
-              type="button"
-              className="light"
-              onClick={() => change(strokes.current.slice(0, -1))}
-            >
-              Undo
-            </button>
-            <button type="button" className="light" onClick={() => change([])}>
-              Clear
-            </button>
-          </div>
-          <div className="guessers">
-            <span>Who got it?</span>
-            {guessers?.map(({ id, name }) => (
-              <button
-                type="button"
-                key={id}
-                onClick={() => act('guessed', { by: id, cardId })}
+                className="light"
+                onClick={() => change(strokes.current.slice(0, -1))}
               >
-                {name}
+                Undo
               </button>
-            ))}
-          </div>
+              <button
+                type="button"
+                className="light"
+                onClick={() => change([])}
+              >
+                Clear
+              </button>
+            </div>
+          )}
+          {canScore && (
+            <div className="guessers">
+              <span>Who got it?</span>
+              {guessers?.map(({ id, name }) => (
+                <button
+                  type="button"
+                  key={id}
+                  onClick={() => act('guessed', { by: id, cardId })}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

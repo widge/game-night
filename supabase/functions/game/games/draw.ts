@@ -53,11 +53,13 @@ export const drawing: Rules = {
     else ready(game);
   },
   act(room, game, pid, type, payload) {
-    if (type !== 'guessed' || game.phase !== 'play' || pid !== current(game))
-      return;
+    if (type !== 'guessed' || game.phase !== 'play') return;
+    const artist = current(game);
     const by = String(payload.by);
-    if (by === pid || by === game.who || !game.order.includes(by)) return;
-    award(room, game, { [by]: 2, [pid]: 1 }, 'guessed the drawing');
+    // Anyone can say who got it, except for themselves.
+    if (by === pid || by === artist || by === game.who) return;
+    if (!game.order.includes(by)) return;
+    award(room, game, { [by]: 2, [artist]: 1 }, 'guessed the drawing');
     settle(room, game, by);
   },
   view(room, game, pid, open) {
@@ -77,7 +79,7 @@ export const drawing: Rules = {
           : null,
       peek: mustPeek,
       guessers: game.order
-        .filter((id) => id !== artist && id !== game.who)
+        .filter((id) => id !== artist && id !== game.who && id !== pid)
         .map((id) => ({ id, name: nameOf(room, id) }))
     };
   }

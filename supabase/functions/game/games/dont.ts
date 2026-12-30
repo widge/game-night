@@ -65,12 +65,14 @@ export const dont: Rules = {
     const team = teamUp(game);
     const mine = teamOf(game, pid);
     const describing = pid === describer(game);
-    if (type === 'got' && describing) {
+    const rival = mine !== null && mine !== team;
+    // Rivals can see the card too, which leaves the describer free to concentrate.
+    if (type === 'got' && (describing || rival)) {
       award(room, game, { [team.name]: 1 }, 'guessed a word');
       settle(room, game, true);
     } else if (type === 'pass' && describing) {
       settle(room, game, false, 'Passed');
-    } else if (type === 'busted' && mine && mine !== team) {
+    } else if (type === 'busted' && rival) {
       settle(room, game, false, `Banned word, called by ${nameOf(room, pid)}`);
       game.who = pid;
     }

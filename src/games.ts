@@ -50,7 +50,7 @@ export const GAMES: Record<GameKind, GameInfo> = {
     name: 'Scribble',
     blurb:
       'One person draws, everyone shouts. No letters, no numbers, no talent needed.',
-    how: 'Draw it, then tap whoever shouts the right answer first.',
+    how: 'Draw it. When someone shouts the right answer, anyone else can tap their name.',
     min: 2,
     goal: { label: 'Drawings each', value: 2, step: 1 },
     seconds: { label: 'Seconds to draw', value: 75, step: 15 }
